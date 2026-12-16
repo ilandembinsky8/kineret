@@ -40,7 +40,7 @@ public class PlayerMovementHandler : MonoBehaviour
     private float _windForcePercentage = 0.1f;
     private Vector3 _windDirection;
     private bool _isWindEnabled;
-    private float _windModifier = 2f;
+    private float _windModifier = 1.5f;
 
     private void Awake()
     {
