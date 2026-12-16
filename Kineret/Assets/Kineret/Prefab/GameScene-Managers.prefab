@@ -98,6 +98,7 @@ MonoBehaviour:
     IconSprite: {fileID: 21300000, guid: a21c3582fbb5f2546b219fa7020558be, type: 3}
   blackPanel: {fileID: 0}
   blackFadeDuration: 1.5
+  flightHeightNarrationDelay: 0.35
 --- !u!1 &1285257367475459844
 GameObject:
   m_ObjectHideFlags: 0
@@ -285,7 +286,8 @@ MonoBehaviour:
     type: 3}
   infoPointPrefab: {fileID: 4480077423330200430, guid: ad5f4f35bfd47c24e9d52e307ba5169c,
     type: 3}
-  challengePrefab: {fileID: 0}
+  challengePrefab: {fileID: 1580731197291447572, guid: 87831dc9485a292429ca746ee0e7299b,
+    type: 3}
   destinationCollectables:
   - RangeData:
       MapIconName: 
@@ -514,5 +516,117 @@ MonoBehaviour:
         EngDescription: 
       Duration: 0
       Delay: 0
-  challenges: []
+  challenges:
+  - CollectableData:
+      MapIconName: 
+      NotificationRange: 2000
+      CollectionRange: 0
+      TimeForMaxScore: 0
+      MaxScore: 20
+    NotificationPopup:
+      Type: 2
+      PopupIconName: 
+      TextData:
+        HebTitle: "\u05E7\u05D3\u05DE\u05D9\u05EA"
+        HebDescription: "\u05E7\u05D3\u05DE\u05D9\u05EA"
+        EngTitle: 
+        EngDescription: 
+      Duration: 3
+      Delay: 0
+    CollectionPopup:
+      Type: 2
+      PopupIconName: 
+      TextData:
+        HebTitle: "\u05E0\u05D9\u05D9\u05E1"
+        HebDescription: "\u05E0\u05D9\u05D9\u05E1"
+        EngTitle: 
+        EngDescription: 
+      Duration: 3
+      Delay: 0
+    FailPopupData:
+      Type: 2
+      PopupIconName: 
+      TextData:
+        HebTitle: "\u05DC\u05D5\u05D6\u05E8"
+        HebDescription: "\u05DC\u05D5\u05D6\u05E8"
+        EngTitle: 
+        EngDescription: 
+      Duration: 3
+      Delay: 0
+    Duration: 10
+  - CollectableData:
+      MapIconName: 
+      NotificationRange: 6000
+      CollectionRange: 0
+      TimeForMaxScore: 0
+      MaxScore: 20
+    NotificationPopup:
+      Type: 2
+      PopupIconName: 
+      TextData:
+        HebTitle: "\u05E6\u05D3\u05D3\u05D9\u05EA"
+        HebDescription: "\u05E6\u05D3\u05D3\u05D9\u05EA"
+        EngTitle: 
+        EngDescription: 
+      Duration: 3
+      Delay: 0
+    CollectionPopup:
+      Type: 2
+      PopupIconName: 
+      TextData:
+        HebTitle: "\u05E0\u05D9\u05D9\u05E1"
+        HebDescription: "\u05E0\u05D9\u05D9\u05E1"
+        EngTitle: 
+        EngDescription: 
+      Duration: 3
+      Delay: 0
+    FailPopupData:
+      Type: 2
+      PopupIconName: 
+      TextData:
+        HebTitle: "\u05DC\u05D5\u05D6\u05E8"
+        HebDescription: "\u05DC\u05D5\u05D6\u05E8"
+        EngTitle: 
+        EngDescription: 
+      Duration: 3
+      Delay: 0
+    Duration: 10
+  - CollectableData:
+      MapIconName: 
+      NotificationRange: 6000
+      CollectionRange: 0
+      TimeForMaxScore: 0
+      MaxScore: 20
+    NotificationPopup:
+      Type: 2
+      PopupIconName: 
+      TextData:
+        HebTitle: "\u05E6\u05D9\u05E4\u05D5\u05E8\u05D9\u05DD"
+        HebDescription: "\u05E6\u05D9\u05E4\u05D5\u05E8\u05D9\u05DD"
+        EngTitle: 
+        EngDescription: 
+      Duration: 3
+      Delay: 0
+    CollectionPopup:
+      Type: 2
+      PopupIconName: 
+      TextData:
+        HebTitle: "\u05E0\u05D9\u05D9\u05E1"
+        HebDescription: "\u05E0\u05D9\u05D9\u05E1"
+        EngTitle: 
+        EngDescription: 
+      Duration: 3
+      Delay: 0
+    FailPopupData:
+      Type: 2
+      PopupIconName: 
+      TextData:
+        HebTitle: "\u05DC\u05D5\u05D6\u05E8"
+        HebDescription: "\u05DC\u05D5\u05D6\u05E8"
+        EngTitle: 
+        EngDescription: 
+      Duration: 3
+      Delay: 0
+    Duration: 10
   IsTesting: 0
+  _challengeToTest: 2

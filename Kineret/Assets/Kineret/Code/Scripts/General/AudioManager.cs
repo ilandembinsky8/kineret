@@ -16,9 +16,9 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private AudioClip _OpenUI;
     [SerializeField] private AudioClip _PointCollected;
     [SerializeField] private AudioClip _ArrivedDestination;
-    [SerializeField] private AudioClip _CloudChallenge;
-    [SerializeField] private AudioClip _BirdChallenge;
-    [SerializeField] private AudioClip _WindChallenge;
+    [SerializeField] private AudioClip[] _CloudChallenge;
+    [SerializeField] private AudioClip[] _BirdChallenge;
+    [SerializeField] private AudioClip[] _WindChallenge;
     [SerializeField] private AudioClip _KeepFlightHeight;
 
     #region Clips Volume Strength
@@ -138,13 +138,13 @@ public class AudioManager : MonoBehaviour
         switch (challengeType)
         {
             case ChallengeType.Clouds:
-                challengeClip = _CloudChallenge;
+                challengeClip = _CloudChallenge[0];
                 break;
             case ChallengeType.Birds:
-                challengeClip = _BirdChallenge;
+                challengeClip = _BirdChallenge[0];
                 break;
             case ChallengeType.SideWind:
-                challengeClip = _WindChallenge;
+                challengeClip = _WindChallenge[0];
                 break;
             default:
                 break;

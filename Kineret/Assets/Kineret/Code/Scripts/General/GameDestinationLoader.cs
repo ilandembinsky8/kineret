@@ -25,7 +25,10 @@ public class GameDestinationLoader : MonoBehaviour
     [SerializeField] private BonusCollectableData[] bonusCollectables;
     [SerializeField] private ChallengeCollectableData[] challenges;
 
+    [Header("Challenge Testing")]
+    [Tooltip("When enabled, every generated challenge uses the selected challenge type.")]
     public bool IsTesting;
+    [SerializeField] private ChallengeType _challengeToTest = ChallengeType.SideWind;
 
     public DestinationHandler[] GetCurrentDestinations { get { return _destinations; } }
     private DestinationHandler[] _destinations;
@@ -197,11 +200,7 @@ public class GameDestinationLoader : MonoBehaviour
             bonusIndices.Add(i);
         }
 
-        List<int> challengeIndices = new List<int>();
-        for (int i = 0; i < LocationsManager.Challenges.Length; i++)
-        {
-            challengeIndices.Add(i);
-        }
+        List<int> challengeIndices = GetChallengeIndices();
 
         int bonusIndex, challengeIndex;
         Vector3 start, end;
@@ -211,7 +210,6 @@ public class GameDestinationLoader : MonoBehaviour
         {
             clearLegPercentagers[i] = GameSettingsManager.GetFloat("Route Settings", $"Leg{i + 1}ClearPercentage", 0.3f);
         }
-
 
         for (int i = 0; i < _destinations.Length; i++)
         {
@@ -228,10 +226,7 @@ public class GameDestinationLoader : MonoBehaviour
             }
             if (challengeIndices.Count == 0)
             {
-                for (int j = 0; j < LocationsManager.Challenges.Length; j++)
-                {
-                    challengeIndices.Add(j);
-                }
+                challengeIndices = GetChallengeIndices();
             }
 
             bonusIndex = bonusIndices[UnityEngine.Random.Range(0, bonusIndices.Count)];
@@ -240,6 +235,19 @@ public class GameDestinationLoader : MonoBehaviour
             challengeIndices.Remove(challengeIndex);
             GenerateLegCollectables(start, end, bonusIndex, challengeIndex, _destinations[i].Destination, i);
         }
+    }
+    private List<int> GetChallengeIndices()
+    {
+        if (IsTesting)
+        {
+            return new List<int> { (int)_challengeToTest };
+        }
+
+        List<int> challengeIndices = new List<int>(LocationsManager.Challenges.Length);
+        for (int i = 0; i < LocationsManager.Challenges.Length; i++)
+            challengeIndices.Add(i);
+
+        return challengeIndices;
     }
 
     private void GenerateLegCollectables(Vector3 start, Vector3 end, int bonus, int challenge, int destinationID, int leg)
