@@ -5,7 +5,7 @@ using UnityEngine;
 // Order matters: GameDestinationLoader maps a challenge by its index in
 // LocationsManager.Challenges via (ChallengeType)challenge, so this must match
 // the order of ChallengeDataList in GameData.json.
-public enum ChallengeType { Clouds, Birds, SideWind }
+public enum ChallengeType { Clouds, Birds, SideWind, BlackBirds }
 [System.Serializable]
 public struct ChallengeData
 {
@@ -23,6 +23,7 @@ public class ChallengeHandler : CollectableHandler
 
     [SerializeField] protected PopupData _failPopupData;
     //[SerializeField] protected SkyCloud _cloudVisualPrefab;
+    [SerializeField] protected BirdFlockChallengeVisual _blackBirdsVisualPrefab;
     [SerializeField] protected BirdFlockChallengeVisual _birdsVisualPrefab;
     [SerializeField] private GameObject _windVisualPrefab;
 
@@ -161,6 +162,11 @@ public class ChallengeHandler : CollectableHandler
             case ChallengeType.Birds:
                 _challenge = new BirdChallenge(_playerTransform.position);
                 _birdsVisual = Instantiate(_birdsVisualPrefab, GetFlockPosition(true), Quaternion.identity, transform);
+                _birdsVisual.OnPlayerHit += HandleBirdsHit;
+                break;
+            case ChallengeType.BlackBirds:
+                _challenge = new BirdChallenge(_playerTransform.position);
+                _birdsVisual = Instantiate(_blackBirdsVisualPrefab, GetFlockPosition(true), Quaternion.identity, transform);
                 _birdsVisual.OnPlayerHit += HandleBirdsHit;
                 break;
         }
