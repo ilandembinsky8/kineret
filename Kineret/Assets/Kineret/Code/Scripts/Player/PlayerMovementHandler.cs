@@ -40,7 +40,7 @@ public class PlayerMovementHandler : MonoBehaviour
     private float _windForcePercentage = 0.1f;
     private Vector3 _windDirection;
     private bool _isWindEnabled;
-    private bool _windToggleFirstTime = true;
+    private float _windModifier = 2f;
 
     private void Awake()
     {
@@ -193,21 +193,10 @@ public class PlayerMovementHandler : MonoBehaviour
         }
         else
         {
-            if (type == ChallengeType.SideWind)
-            {
-                if(_windToggleFirstTime)
-                {
-                    _windToggleFirstTime = false;
-                    _windDirection = -YawBody.right;
-                }
-                else
-                {
-                    _windToggleFirstTime = true;
-                    _windDirection = YawBody.right;
-                }
-
-                //_windDirection = -YawBody.forward;
-            }
+            if (type == ChallengeType.StarboardWind)
+                _windDirection = -(YawBody.right * _windModifier);
+            else if (type == ChallengeType.PortWind)
+                _windDirection = YawBody.right * _windModifier;
         }
     }
 

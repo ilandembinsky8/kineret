@@ -143,7 +143,7 @@ public class AudioManager : MonoBehaviour
             case ChallengeType.Birds:
                 challengeClip = _BirdChallenge[0];
                 break;
-            case ChallengeType.SideWind:
+            case ChallengeType.StarboardWind:
                 challengeClip = _WindChallenge[0];
                 break;
             default:

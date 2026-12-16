@@ -5,7 +5,10 @@ using UnityEngine;
 // Order matters: GameDestinationLoader maps a challenge by its index in
 // LocationsManager.Challenges via (ChallengeType)challenge, so this must match
 // the order of ChallengeDataList in GameData.json.
-public enum ChallengeType { Clouds, Birds, SideWind, BlackBirds }
+/// <summary>
+/// starboard (right), port (wind comming from the left)
+/// </summary>
+public enum ChallengeType { Clouds, Birds, StarboardWind, PortWind, BlackBirds }
 [System.Serializable]
 public struct ChallengeData
 {
@@ -155,9 +158,10 @@ public class ChallengeHandler : CollectableHandler
                 volCloudVisual = Camera.main.GetComponent<RaymarchedClouds>();
                 StartCoroutine(FadeInVolumetricCloud(volCloudVisual, 8f));
                 break;
-            case ChallengeType.SideWind:
+            case ChallengeType.StarboardWind:
+            case ChallengeType.PortWind:
                 _challenge = new WindChallenge(_playerTransform.position, GameManager.CurrentDestination.position, _challengeData.Challenge);
-                _windVisual = Instantiate(_windVisualPrefab, GetFlockPosition(false), _playerTransform.rotation, transform);
+                _windVisual = Instantiate(_windVisualPrefab, GetFlockPosition(false), GetWindRotation(_challengeData.Challenge), transform);
                 break;
             case ChallengeType.Birds:
                 _challenge = new BirdChallenge(_playerTransform.position);
@@ -221,6 +225,24 @@ public class ChallengeHandler : CollectableHandler
 
         visuals.SetActive(false);
         OnDisable();
+    }
+
+    // offset from its forward axis. Tweak this if the model still looks slightly off.
+    [SerializeField] private float _windVisualYawOffset = 15f;
+
+    /// <summary>
+    /// World rotation that points the wind visual the same way the wind pushes the player,
+    /// </summary>
+    private Quaternion GetWindRotation(ChallengeType type)
+    {
+        PlayerMovementHandler player = _playerTransform.GetComponent<PlayerMovementHandler>();
+        Transform yaw = player.YawBody;
+
+        // Starboard wind pushes the player left (-right), port wind pushes right (+right)
+        Vector3 windDirection = type == ChallengeType.StarboardWind ? -yaw.right : yaw.right;
+        windDirection.y = 0f;
+
+        return Quaternion.LookRotation(windDirection.normalized, Vector3.up) * Quaternion.Euler(0f, _windVisualYawOffset, 0f);
     }
 
     #region deprecated collision-able clouds
@@ -398,22 +420,16 @@ public class CloudChallenge : Challenge
 }
 public class WindChallenge : Challenge
 {
-    public WindChallenge(Vector3 playerStartPosition, Vector3 destinationPosition, ChallengeType type) : base(playerStartPosition, destinationPosition)
+    public WindChallenge(Vector3 playerStartPosition, Vector3 destinationPosition, ChallengeType type)
+        : base(playerStartPosition, destinationPosition)
     {
-        switch (type)
-        {
-            case ChallengeType.SideWind:
-                EventsRelay.OnWindEvent.Invoke(type, true);
-                break;
-            default:
-                break;
-        }
+        EventsRelay.OnWindEvent.Invoke(type, true);
     }
 
     public override bool WasSuccessful(Vector3 playerEndPosition)
     {
         float requiredTravelDistance = GameSettingsManager.GetFloat("Game Settings", "RequiredTravelDistance", 1000);
-        EventsRelay.OnWindEvent.Invoke(ChallengeType.SideWind, false);
+        EventsRelay.OnWindEvent.Invoke(ChallengeType.StarboardWind, false);
 
         Vector3 startDiff = _destinationPosition - _playerStartPosition;
         Vector3 endDiff = _destinationPosition - playerEndPosition;

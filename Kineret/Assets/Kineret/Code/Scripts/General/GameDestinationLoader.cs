@@ -28,7 +28,7 @@ public class GameDestinationLoader : MonoBehaviour
     [Header("Challenge Testing")]
     [Tooltip("When enabled, every generated challenge uses the selected challenge type.")]
     public bool IsTesting;
-    [SerializeField] private ChallengeType _challengeToTest = ChallengeType.SideWind;
+    [SerializeField] private ChallengeType _challengeToTest = ChallengeType.StarboardWind;
 
     public DestinationHandler[] GetCurrentDestinations { get { return _destinations; } }
     private DestinationHandler[] _destinations;
