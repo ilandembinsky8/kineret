@@ -20,6 +20,19 @@ public class CameraHandler : MonoBehaviour
 
     private void MoveCam()
     {
+        // Keyboard controls
+        if (Input.GetKeyDown(KeyCode.LeftBracket)) // '[' for 3rd person
+        {
+            _currentCamDistanceValue = _minCamDistance;
+            HandleCamValueChanged();
+        }
+        else if (Input.GetKeyDown(KeyCode.RightBracket)) // ']' for 1st person
+        {
+            _currentCamDistanceValue = _maxCamDistance;
+            HandleCamValueChanged();
+        }
+
+        // Joystick controls
         float _roughVertical = Input.GetAxis(JoystickManager.JoystickControls.RoughVerticalAxis);
         //Debug.Log($"<color=orange>Wanted Directions: FH: {_flatHorizontal}, FV: {_flatVertical}, RH: {_roughHorizontal}, RV: {_roughVertical}</color>");
 
