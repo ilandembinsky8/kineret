@@ -42,6 +42,12 @@ public class PlayerMovementHandler : MonoBehaviour
     private bool _isWindEnabled;
     private float _windModifier = 1.5f;
 
+    private float _pauseSpeedPercentage = 0.05f;
+    private float _currentSpeedMultiplier = 1f;
+    private float _targetSpeedMultiplier = 1f;
+    private float _speedRecoveryDuration = 0.5f;
+    private float _speedRecoveryTimer = 0f;
+
     private void Awake()
     {
         _actions = new InputActions();
@@ -52,6 +58,7 @@ public class PlayerMovementHandler : MonoBehaviour
         _accelerationPercentage = GameSettingsManager.GetFloat("Player Settings", "AccelerationPercentage", _accelerationPercentage);
         _maxMoveSpeedPercentage = GameSettingsManager.GetFloat("Player Settings", "MaxMoveSpeedPercentage", _maxMoveSpeedPercentage);
         _windForcePercentage = GameSettingsManager.GetFloat("Player Settings", "WindForcePercentage", _windForcePercentage);
+        _pauseSpeedPercentage = GameSettingsManager.GetFloat("Player Settings", "PauseSpeedPercentage", _pauseSpeedPercentage);
     }
 
     private void OnEnable()
@@ -67,6 +74,7 @@ public class PlayerMovementHandler : MonoBehaviour
         moveSpeedChange_EC.OnEventRaised += ChangeMoveSpeedByLeg;
 
         EventsRelay.OnWindEvent += EnableWind;
+        EventsRelay.OnGamePause += HandleGamePause;
     }
 
     private void OnDisable()
@@ -82,11 +90,12 @@ public class PlayerMovementHandler : MonoBehaviour
         moveSpeedChange_EC.OnEventRaised -= ChangeMoveSpeedByLeg;
 
         EventsRelay.OnWindEvent -= EnableWind;
+        EventsRelay.OnGamePause -= HandleGamePause;
     }
 
     void Update()
     {
-        if (GameManager.IsGamePaused) return;
+        UpdateSpeedMultiplier();
 
         Yaw();
         Pitch();
@@ -146,17 +155,15 @@ public class PlayerMovementHandler : MonoBehaviour
     {
         _accelerationDirection = Input.GetAxis(JoystickManager.JoystickControls.MiniVerticalAxis) + _keyBoardAccelerationDirection;
 
-        _moveSpeed += legMoveSpeed * _accelerationPercentage * _accelerationDirection * Time.deltaTime;
+        _moveSpeed += legMoveSpeed * _accelerationPercentage * _accelerationDirection * Time.deltaTime * _currentSpeedMultiplier;
         _moveSpeed = Mathf.Clamp(_moveSpeed, legMoveSpeed * (1 - _maxMoveSpeedPercentage), legMoveSpeed * (1 + _maxMoveSpeedPercentage));
 
         UpdateSpeedText();
 
-        transform.Translate(_moveSpeed * Time.deltaTime * transform.InverseTransformDirection(pitchBody.forward));
+        transform.Translate(_moveSpeed * Time.deltaTime * _currentSpeedMultiplier * transform.InverseTransformDirection(pitchBody.forward));
 
         if (_isWindEnabled)
-        {
-            transform.Translate(legMoveSpeed * (1 + _windForcePercentage) * Time.deltaTime * _windDirection);
-        }
+            transform.Translate(legMoveSpeed * (1 + _windForcePercentage) * Time.deltaTime * _windDirection * _currentSpeedMultiplier);
 
         playerMoved_EC.RaiseEvent(transform);
     }
@@ -198,6 +205,26 @@ public class PlayerMovementHandler : MonoBehaviour
             else if (type == ChallengeType.PortWind)
                 _windDirection = YawBody.right * _windModifier;
         }
+    }
+
+    private void HandleGamePause(bool isPaused)
+    {
+        _targetSpeedMultiplier = isPaused ? _pauseSpeedPercentage : 1f;
+        _speedRecoveryTimer = isPaused ? 0f : _speedRecoveryDuration;
+    }
+
+    private void UpdateSpeedMultiplier()
+    {
+        if (_currentSpeedMultiplier == _targetSpeedMultiplier) return;
+
+        if (_speedRecoveryTimer > 0)
+        {
+            _speedRecoveryTimer -= Time.deltaTime;
+            _currentSpeedMultiplier = Mathf.Lerp(_pauseSpeedPercentage, 1f, 1f - (_speedRecoveryTimer / _speedRecoveryDuration));
+            _currentSpeedMultiplier = Mathf.Clamp01(_currentSpeedMultiplier);
+        }
+        else
+            _currentSpeedMultiplier = _targetSpeedMultiplier;
     }
 
     private void UpdateSpeedText()
