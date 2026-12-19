@@ -202,7 +202,7 @@ public class GameDestinationLoader : MonoBehaviour
 
         List<int> challengeIndices = GetChallengeIndices();
 
-        int bonusIndex, challengeIndex;
+        int bonusIndex;
         Vector3 start, end;
 
         float[] clearLegPercentagers = new float[_destinations.Length];
@@ -230,10 +230,17 @@ public class GameDestinationLoader : MonoBehaviour
             }
 
             bonusIndex = bonusIndices[UnityEngine.Random.Range(0, bonusIndices.Count)];
-            challengeIndex = challengeIndices[UnityEngine.Random.Range(0, challengeIndices.Count)];
             bonusIndices.Remove(bonusIndex);
-            challengeIndices.Remove(challengeIndex);
-            GenerateLegCollectables(start, end, bonusIndex, challengeIndex, _destinations[i].Destination, i);
+
+            // Get two different challenges of different types
+            int firstChallengeIndex = challengeIndices[UnityEngine.Random.Range(0, challengeIndices.Count)];
+            challengeIndices.Remove(firstChallengeIndex);
+
+            int secondChallengeIndex = GetDifferentChallengeType(firstChallengeIndex, challengeIndices);
+            if (secondChallengeIndex != -1)
+                challengeIndices.Remove(secondChallengeIndex);
+
+            GenerateLegCollectables(start, end, bonusIndex, firstChallengeIndex, secondChallengeIndex, _destinations[i].Destination, i);
         }
     }
     private List<int> GetChallengeIndices()
@@ -250,85 +257,131 @@ public class GameDestinationLoader : MonoBehaviour
         return challengeIndices;
     }
 
-    private void GenerateLegCollectables(Vector3 start, Vector3 end, int bonus, int challenge, int destinationID, int leg)
+    /// <summary>
+    /// Finds a challenge with a different type than the reference challenge.
+    /// Prevents same-type challenges (e.g., Birds+BlackBirds, PortWind+StarboardWind) on same leg.
+    /// The challenge type is determined by the index in LocationsManager.
+    /// </summary>
+    private int GetDifferentChallengeType(int referenceIndex, List<int> availableChallenges)
     {
-        #region Depricated
-        ////Indices set up
-        //CollectableHandler[] collectables = new CollectableHandler[5];
-        //List<int> collectablesIndices = new List<int>();
-        //for (int i = 0; i < collectables.Length; i++)
-        //{
-        //    collectablesIndices.Add(i);
-        //}
+        ChallengeType referenceType = (ChallengeType)referenceIndex;
 
-        ////Bonus creation
-        //int bonusIndex = collectablesIndices[UnityEngine.Random.Range(0, collectablesIndices.Count)];
-        //collectablesIndices.Remove(bonusIndex);
-        //CollectableHandler bonusPoint = Instantiate(bonusPrefab);
-        //bonusPoint.Leg = leg;
-        //BonusCollectableData bonusCollectableData = LocationsManager.BonusCollectables[bonus];
-        //bonusPoint.Init(bonusCollectableData.CollectableData, bonusCollectableData.CollectionPopup, bonusCollectableData.NotificationPopup);
-        //collectables[bonusIndex] = bonusPoint;
-        #endregion
+        // Try to find a challenge with a different type
+        foreach (int challengeIndex in availableChallenges)
+        {
+            switch (referenceType)
+            {
+                case ChallengeType.Birds:
+                    if ((ChallengeType)challengeIndex == ChallengeType.BlackBirds)
+                        continue;
+                    break;
+                case ChallengeType.BlackBirds:
+                    if ((ChallengeType)challengeIndex == ChallengeType.Birds)
+                        continue;
+                    break;
+                case ChallengeType.PortWind:
+                    if ((ChallengeType)challengeIndex == ChallengeType.StarboardWind)
+                        continue;
+                    break;
+                case ChallengeType.StarboardWind:
+                    if ((ChallengeType)challengeIndex == ChallengeType.PortWind)
+                        continue;
+                    break;
+            }
 
-        //Challenge creation
-        CollectableHandler[] collectables = new CollectableHandler[1];
+            if ((ChallengeType)challengeIndex != referenceType)
+                return challengeIndex;
+        }
 
+        // If no different type found, return -1 (will skip second challenge)
+        return -1;
+    }
+
+    private void GenerateLegCollectables(Vector3 start, Vector3 end, int bonus, int challenge1, int challenge2, int destinationID, int leg)
+    {
+        List<ChallengeHandler> challenges = new List<ChallengeHandler>();
+
+        // Create first challenge
+        ChallengeHandler challenge1Point = CreateChallenge(challenge1, leg);
+        challenges.Add(challenge1Point);
+
+        // Create second challenge if available (different type)
+        if (challenge2 != -1)
+        {
+            ChallengeHandler challenge2Point = CreateChallenge(challenge2, leg);
+            challenges.Add(challenge2Point);
+        }
+
+        // Space challenges across the leg
+        PlaceCollectablesAlongPath(start, end, challenges.ToArray());
+    }
+
+    /// <summary>
+    /// Creates and initializes a challenge handler with the specified data.
+    /// </summary>
+    private ChallengeHandler CreateChallenge(int challengeIndex, int leg)
+    {
         ChallengeHandler challengePoint = Instantiate(challengePrefab);
         challengePoint.Leg = leg;
-        ChallengeCollectableData challengeCollectableData = LocationsManager.Challenges[challenge];
-        ChallengeData challengeData = new ChallengeData() { Challenge = (ChallengeType)challenge, Duration = challengeCollectableData.Duration };
-        challengePoint.Init(challengeData, challengeCollectableData.FailPopupData, challengeCollectableData.CollectableData, challengeCollectableData.CollectionPopup, challengeCollectableData.NotificationPopup);
-        #region Depricated
-        //collectables[challengeIndex] = challengePoint;
+        ChallengeCollectableData challengeData = LocationsManager.Challenges[challengeIndex];
+        ChallengeData data = new ChallengeData()
+        {
+            Challenge = (ChallengeType)challengeIndex,
+            Duration = challengeData.Duration
+        };
+        challengePoint.Init(data, challengeData.FailPopupData, challengeData.CollectableData, challengeData.CollectionPopup, challengeData.NotificationPopup);
+        return challengePoint;
+    }
 
-        ////Info points creation
-        //for (int i = 0; i < 3; i++)
-        //{
-        //    InfoPointHandler infoPoint = Instantiate(infoPointPrefab);
-        //    infoPoint.Leg = leg;
-        //    collectables[collectablesIndices[i]] = infoPoint;
-        //    DestinationData destination = LocationsManager.GetDestination(destinationID);
-        //    switch (i)
-        //    {
-        //        case 0:
-        //            infoPoint.Init(destination.Data.FirstInfoPoint, LocationsManager.InfoCollectable);
-        //            break;
-        //        case 1:
-        //            infoPoint.Init(destination.Data.SecondInfoPoint, LocationsManager.InfoCollectable);
-        //            break;
-        //        case 2:
-        //            infoPoint.Init(destination.Data.ThirdInfoPoint, LocationsManager.InfoCollectable);
-        //            break;
-        //    }
-        //}
-        #endregion
-        collectables[0] = challengePoint;
+    /// <summary>
+    /// Places challenges distributed along a leg path with lateral variance.
+    /// 
+    /// POSITIONING LOGIC:
+    /// - Leg is divided into 4 segments: [Start] [Challenge1 at 20%] [Challenge2 at 75%] [End]
+    /// - For 2 challenges: positioned at 20% and 75% along the leg to prevent overlap
+    /// - Formula: position = start + direction * (legDistance * percentage)
+    /// 
+    /// LATERAL VARIANCE:
+    /// - Each challenge gets a random perpendicular offset (orthogonal to path direction)
+    /// - Offset range: minVarianceDistance to maxVarianceDistance
+    /// - Direction: randomly inverted 50/50 to distribute left/right
+    /// - Calculation: position += orthogonalDirection * randomOffset
+    ///   where orthogonalDirection = Cross(up, pathDirection).normalized
+    /// </summary>
+    private void PlaceCollectablesAlongPath(Vector3 start, Vector3 end, ChallengeHandler[] challenges)
+    {
+        Vector3 direction = (end - start).normalized;
+        Vector3 orthogonalDirection = Vector3.Cross(Vector3.up, direction).normalized;
 
         float maxVarianceDistance = GameSettingsManager.GetFloat("Route Settings", "MaxVariancePointDistance", 1000);
         float minVarianceDistance = GameSettingsManager.GetFloat("Route Settings", "MinVariancePointDistance", 200);
-        Vector3 diff = (end - start);
-        float gap = diff.magnitude / (collectables.Length + 1);
-        Vector3 direction = diff.normalized;
 
-        // FIXED
-        Vector3 orthogonalDirection = Vector3.Cross(Vector3.up, direction).normalized;
+        float legDistance = Vector3.Distance(start, end);
 
-        for (int i = 0; i < collectables.Length; i++)
+        // Position challenges at specific percentages along the leg to prevent overlap
+        float[] challengePercentages = new float[challenges.Length];
+        if (challenges.Length == 1)
         {
-            Vector3 segmentPosition = start + direction * (gap * (i + 1));
+            challengePercentages[0] = 0.5f; // Middle of leg
+        }
+        else if (challenges.Length == 2)
+        {
+            challengePercentages[0] = 0.2f; // 20% along leg
+            challengePercentages[1] = 0.75f; // 75% along leg
+        }
 
+        for (int i = 0; i < challenges.Length; i++)
+        {
+            // Position along the path at specified percentage
+            Vector3 pathPosition = start + direction * (legDistance * challengePercentages[i]);
+
+            // Random lateral offset for natural variation
             float randomOffset = UnityEngine.Random.Range(minVarianceDistance, maxVarianceDistance);
-
             if (UnityEngine.Random.value < 0.5f)
                 randomOffset *= -1f;
 
-            collectables[i].transform.position =
-                segmentPosition + orthogonalDirection * randomOffset;
-            Debug.Log("randomOffset: " + randomOffset);
-            Debug.Log("orthogonalDirection * randomOffset: " + orthogonalDirection * randomOffset);
+            challenges[i].transform.position = pathPosition + orthogonalDirection * randomOffset;
         }
-
     }
 
 }
