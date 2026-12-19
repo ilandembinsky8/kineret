@@ -81,7 +81,7 @@ public class InfoScreenHandler : MonoBehaviour
         {
             logoImage.sprite = data.Logo;
             float calculatedWidth = logoImage.sprite.texture.width * data.logoSizeMultiplier;
-            float calculatedHeight = logoImage.sprite.texture.height * data.logoSizeMultiplier;
+            float calculatedHeight = 200; /*logoImage.sprite.texture.height * data.logoSizeMultiplier;*/
 
             if (calculatedWidth > _maxLogoWidth)
             {
