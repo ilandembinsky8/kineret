@@ -578,9 +578,12 @@ MonoBehaviour:
   _PointCollected: {fileID: 8300000, guid: f7fa995a23586814aa885fa360922140, type: 3}
   _ArrivedDestination: {fileID: 8300000, guid: 280d76bd25d791747bf773e025a21e86, type: 3}
   _CloudChallenge:
-  - {fileID: 8300000, guid: 73bbd7cfa605c9f41904e931ab91fc29, type: 3}
+  - {fileID: 8300000, guid: 4f0bab832ccbcf44fae73a3dc38854aa, type: 3}
+  - {fileID: 8300000, guid: bb7bf0213cf68264daf8fde77416542c, type: 3}
   _BirdChallenge:
-  - {fileID: 8300000, guid: 90f5e4b8785f1f64aa92a1b397be154c, type: 3}
+  - {fileID: 8300000, guid: be737b824d4336e4b80d1ff72f220cd2, type: 3}
+  - {fileID: 8300000, guid: 21d08be080dffa04faa2b972d2ea2899, type: 3}
   _WindChallenge:
-  - {fileID: 8300000, guid: 0b963da81f3f93a4eb9136d761779bf8, type: 3}
+  - {fileID: 8300000, guid: 7c9d8a278be216144acea3986acd1cc9, type: 3}
+  - {fileID: 8300000, guid: d4e9ede2ec75d9b4f8aa50f8ccbc622f, type: 3}
   _KeepFlightHeight: {fileID: 8300000, guid: d4c8660430cf83b4c865d83ec62eda72, type: 3}
