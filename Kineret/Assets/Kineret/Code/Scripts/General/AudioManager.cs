@@ -53,6 +53,7 @@ public class AudioManager : MonoBehaviour
     private Coroutine _narrationCoroutine = null;
     private Coroutine _stopNarrationCoroutine;
     private float AUDIO_FADE_DURATION;
+    private bool _isNarrationBlocked = false;
 
     private void Awake()
     {
@@ -182,6 +183,7 @@ public class AudioManager : MonoBehaviour
     {
         AudioClip narration = NarrationManager.Instance.InstrcutionNarration;
         PlayClipInSource(narration, _NarrationSource, _instructionVolume);
+        _isNarrationBlocked = true;
     }
     public void PlayInterestPointNarration(string clipName)
     {
@@ -195,7 +197,7 @@ public class AudioManager : MonoBehaviour
         if (clip != null)
         {
             PlayClipInSource(clip, _NarrationSource, _interestPointVolume);
-            StartCoroutine(PlayPolygonShape(clipName, clip.length));
+            //StartCoroutine(PlayPolygonShape(clipName, clip.length));
         }
         else
         {
@@ -205,8 +207,14 @@ public class AudioManager : MonoBehaviour
 
     public void StopNarration(bool isUsingFadeOut)
     {
+        if (!isUsingFadeOut)
+        {
+            StartCoroutine(StopNarrationCoroutine(false));
+            return;
+        }
+
         if (_stopNarrationCoroutine == null)
-            _stopNarrationCoroutine = StartCoroutine(StopNarrationCoroutine(isUsingFadeOut));
+            _stopNarrationCoroutine = StartCoroutine(StopNarrationCoroutine(true));
     }
     private IEnumerator StopNarrationCoroutine(bool isUsingFadeOut)
     {
@@ -334,7 +342,7 @@ public class AudioManager : MonoBehaviour
             IPNarrationClip recievedAudioClip = new IPNarrationClip { Clip = audioClip, Volume = volume };
             _iPNarrationQueue.Enqueue(recievedAudioClip);
 
-            if (!_isIPNarrationPlaying)
+            if (!_isIPNarrationPlaying && !_isNarrationBlocked)
             {
                 _narrationCoroutine = StartCoroutine(HandleNarrationQueue());
             }
@@ -401,10 +409,27 @@ public class AudioManager : MonoBehaviour
     private IEnumerator PlaySteadyFlightHeightDelayed(float delay)
     {
         yield return new WaitForSeconds(delay);
-        PlayClipInSource(_KeepFlightHeight, _NarrationSource, _keepFlightHeightVolume);
+
+        // Stop the current clip but keep the queued ones for later
+        if (_narrationCoroutine != null)
+        {
+            StopCoroutine(_narrationCoroutine);
+            _narrationCoroutine = null;
+        }
+        _isIPNarrationPlaying = false;
+        _NarrationSource.Stop();
+        _NarrationSource.clip = _KeepFlightHeight;
+        _NarrationSource.volume = _keepFlightHeightVolume;
+        _NarrationSource.Play();
         SetLowerMusicVolume();
         yield return new WaitForSeconds(_KeepFlightHeight.length);
-        SetIncreasedMusicVolume();
+
+        // Release the queue: play what was collected during the intro
+        _isNarrationBlocked = false;
+        if (_iPNarrationQueue.Count > 0)
+            _narrationCoroutine = StartCoroutine(HandleNarrationQueue());
+        else
+            SetIncreasedMusicVolume();
     }
 
 }

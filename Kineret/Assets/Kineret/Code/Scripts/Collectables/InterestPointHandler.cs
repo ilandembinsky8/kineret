@@ -8,8 +8,14 @@ public class InterestPointHandler : CollectableHandler
     [SerializeField] protected PopupData infoPopupData;
     [SerializeField] private System.Collections.Generic.List<SpriteRenderer> InterestPointSpriteCollection;
 
-    Color _forestColor = new Color32(84, 254, 81, 255);
-    Color _mountainColor = new Color32(81, 178, 248, 255);
+    [Header("Interest Point Colors")]
+    [SerializeField] Color32 _forestColor = new Color32(84, 254, 81, 255); // green
+    [SerializeField] Color32 _mountainColor = new Color32(81, 178, 248, 255); // light blue
+    [SerializeField] Color32 _caveColor = new Color32(175, 90, 245, 255); // violet
+    [SerializeField] Color32 _valleyColor = new Color32(250, 205, 70, 255); // golden yellow
+    [SerializeField] Color32 _reserveColor = new Color32(215, 125, 55, 255); // earthy orange-brown
+    [SerializeField] Color32 _riverColor = new Color32(45, 100, 245, 255); // royal blue
+
     private bool _hasInitPlayerPositionCollected = false;
     private Vector3 _initPlayerPosition;
     private string _audioClipName;
@@ -22,10 +28,29 @@ public class InterestPointHandler : CollectableHandler
 
         if (_myMapIconName != null)
         {
-            if (_myMapIconName == "Icon-Route-Forest")
-                SetInterestPointSpriteColor(_forestColor);
-            else
-                SetInterestPointSpriteColor(_mountainColor);
+            switch (_myMapIconName)
+            {
+                case "Icon-Route-Forest":
+                    SetInterestPointSpriteColor(_forestColor);
+                    break;
+                case "Icon-Route-Mountain":
+                    SetInterestPointSpriteColor(_mountainColor);
+                    break;
+                case "Icon-Route-Cave":
+                    SetInterestPointSpriteColor(_caveColor);
+                    break;
+                case "Icon-Route-Valley":
+                    SetInterestPointSpriteColor(_valleyColor);
+                    break;
+                case "Icon-Route-Reserve":
+                    SetInterestPointSpriteColor(_reserveColor);
+                    break;
+                case "Icon-Route-River":
+                    SetInterestPointSpriteColor(_riverColor);
+                    break;
+                default:
+                    break;
+            }
         }
 
         Init(collectableData.RangeData, collectableData.CollectionPopup, collectableData.NotificationPopup);

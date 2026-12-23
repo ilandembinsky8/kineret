@@ -66,7 +66,7 @@ public class PlayerHUDHandler : MonoBehaviour
         }
         else
         {
-            destinationText = $"Destination: {data.UIDestinationInfoText.EngTitle}";
+            //destinationText = $"Destination: {data.UIDestinationInfoText.EngTitle}";
         }
 
         if (currentDestinationNameText != null)

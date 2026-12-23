@@ -25,8 +25,8 @@ public class MapShapesManager : MonoBehaviour
     [Tooltip("Outline segments are split to about this length before the ground is sampled, so the line follows hills instead of cutting through them.")]
     [SerializeField] private float maxSegmentLength = MapShapePath.DefaultMaxSegmentLength;
 
-    [Header("Startup")]
-    [SerializeField] private bool showAllOnStart = false;
+    //[Header("Startup")]
+    //[SerializeField] private bool showAllOnStart = false;
 
     private readonly List<MapShapeRenderer> _renderers = new List<MapShapeRenderer>();
     private readonly Dictionary<string, MapShapeRenderer> _byId = new Dictionary<string, MapShapeRenderer>();

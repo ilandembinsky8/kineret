@@ -574,6 +574,18 @@ MonoBehaviour:
   - {fileID: 8300000, guid: f72b056c95370834fa9c1bbbd58bd434, type: 3}
   - {fileID: 8300000, guid: 0366822fd8547124690b9056f2fd3557, type: 3}
   - {fileID: 8300000, guid: 9d32aba4ebdf0454a992e432f51f3cfc, type: 3}
+  - {fileID: 8300000, guid: 9059418f56049f046940ec36fdf96cd8, type: 3}
+  - {fileID: 8300000, guid: c99d91a8320d4414da3f16da3dc7d7e6, type: 3}
+  - {fileID: 8300000, guid: 81266174cebb2b44ba925a57696d76f5, type: 3}
+  - {fileID: 8300000, guid: a36bf84d8888647489bc4f3cc692dfb4, type: 3}
+  - {fileID: 8300000, guid: 1673baf85bbe60346a48355e37067bfa, type: 3}
+  - {fileID: 8300000, guid: 90b6099af1d43264da0c611aa85fac3b, type: 3}
+  - {fileID: 8300000, guid: ace2cf28d0ad39f46bdb71e358b42ce7, type: 3}
+  - {fileID: 8300000, guid: c40d0bfbc5c7c604081ae20a3c5ed823, type: 3}
+  - {fileID: 8300000, guid: cb5c92ebd77dba140a7c84d5557695a6, type: 3}
+  - {fileID: 8300000, guid: 3b2ca21044727844ca5c2b5c61c95ba4, type: 3}
+  - {fileID: 8300000, guid: 622270cfc58140f4d9acf584dc3f6bf6, type: 3}
+  - {fileID: 8300000, guid: ce4ddca7682dfe64f84a0bf71b8cc726, type: 3}
   _OpenUI: {fileID: 8300000, guid: 2b77e2301ed6f294aa417b25b9439090, type: 3}
   _PointCollected: {fileID: 8300000, guid: f7fa995a23586814aa885fa360922140, type: 3}
   _ArrivedDestination: {fileID: 8300000, guid: 280d76bd25d791747bf773e025a21e86, type: 3}
