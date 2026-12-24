@@ -194,6 +194,24 @@ MonoBehaviour:
   - {fileID: 4020330926261377975}
   - {fileID: 1428620668290651944}
   - {fileID: 4712494736384519532}
+  _forestColor:
+    serializedVersion: 2
+    rgba: 4283563604
+  _mountainColor:
+    serializedVersion: 2
+    rgba: 4294488657
+  _caveColor:
+    serializedVersion: 2
+    rgba: 4278245733
+  _valleyColor:
+    serializedVersion: 2
+    rgba: 4278237439
+  _reserveColor:
+    serializedVersion: 2
+    rgba: 4289052416
+  _riverColor:
+    serializedVersion: 2
+    rgba: 4294942464
 --- !u!1 &5868884601508490690
 GameObject:
   m_ObjectHideFlags: 0

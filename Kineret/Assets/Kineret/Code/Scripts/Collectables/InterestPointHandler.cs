@@ -9,12 +9,12 @@ public class InterestPointHandler : CollectableHandler
     [SerializeField] private System.Collections.Generic.List<SpriteRenderer> InterestPointSpriteCollection;
 
     [Header("Interest Point Colors")]
-    [SerializeField] Color32 _forestColor = new Color32(84, 254, 81, 255); // green
-    [SerializeField] Color32 _mountainColor = new Color32(81, 178, 248, 255); // light blue
-    [SerializeField] Color32 _caveColor = new Color32(175, 90, 245, 255); // violet
-    [SerializeField] Color32 _valleyColor = new Color32(250, 205, 70, 255); // golden yellow
-    [SerializeField] Color32 _reserveColor = new Color32(215, 125, 55, 255); // earthy orange-brown
-    [SerializeField] Color32 _riverColor = new Color32(45, 100, 245, 255); // royal blue
+    [SerializeField] Color32 _forestColor = new Color32(84, 254, 81, 255);
+    [SerializeField] Color32 _mountainColor = new Color32(81, 178, 248, 255);
+    [SerializeField] Color32 _caveColor = new Color32(101, 217, 0, 1);
+    [SerializeField] Color32 _valleyColor = new Color32(255, 184, 0, 1);
+    [SerializeField] Color32 _reserveColor = new Color32(0, 191, 165, 1);
+    [SerializeField] Color32 _riverColor = new Color32(0, 159, 255, 1);
 
     private bool _hasInitPlayerPositionCollected = false;
     private Vector3 _initPlayerPosition;
