@@ -37,6 +37,7 @@ public class GameManager : MonoBehaviour
     private Camera _camera;
 
     private Coroutine _scoreCoroutine;
+    private Coroutine _openInterestPointsCoroutine;
 
     private void Awake()
     {
@@ -196,8 +197,33 @@ public class GameManager : MonoBehaviour
     /// </summary>
     private void HandleStartScoreCountdown()
     {
-        OpenInterestPoints();
+        if (_openInterestPointsCoroutine != null) { StopCoroutine(_openInterestPointsCoroutine); }
+        _openInterestPointsCoroutine = StartCoroutine(OpenInterestPointsWhenNarrationEnds());
+
         _scoreCoroutine = StartCoroutine(ScoreCoroutine());
+    }
+
+    /// <summary>
+    /// The destination screen can be closed while its narration is still speaking: the continue
+    /// button unlocks when the text finishes drawing, which can be well before the audio ends, and
+    /// InfoScreenHandler.CloseScreen then fades the line out over AUDIO_FADE_DURATION rather than
+    /// cutting it. So the leg's narration outlives the button press, and interest points have to
+    /// wait for the narration source to fall silent rather than for the click.
+    /// </summary>
+    private IEnumerator OpenInterestPointsWhenNarrationEnds()
+    {
+        //Only the fade can still be sounding at this point, so this is a guard against a stuck
+        //source, not a real wait.
+        float timeout = GameSettingsManager.GetFloat("Game Settings", "AUDIO_FADE_DURATION", 1.5f) + 1f;
+
+        while (timeout > 0f && AudioManager.Instance != null && AudioManager.Instance.IsNarrationAudible)
+        {
+            timeout -= Time.unscaledDeltaTime;
+            yield return null;
+        }
+
+        OpenInterestPoints();
+        _openInterestPointsCoroutine = null;
     }
 
     private IEnumerator ScoreCoroutine()

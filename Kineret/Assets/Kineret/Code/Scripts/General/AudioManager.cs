@@ -7,6 +7,12 @@ public class AudioManager : MonoBehaviour
 {
     public static AudioManager Instance { get; private set; }
 
+    /// <summary>
+    /// True while a narration line can still be heard, including the tail of a fade-out. The
+    /// challenge narration source is deliberately not counted: it also carries short UI sounds.
+    /// </summary>
+    public bool IsNarrationAudible { get { return _NarrationSource != null && _NarrationSource.isPlaying; } }
+
     [SerializeField] private AudioSource _MusicSource;
     [SerializeField] private AudioClip[] _FlightMusic;
     [SerializeField] private AudioSource _NarrationSource;
