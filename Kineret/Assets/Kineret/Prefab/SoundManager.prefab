@@ -598,4 +598,8 @@ MonoBehaviour:
   _WindChallenge:
   - {fileID: 8300000, guid: 7c9d8a278be216144acea3986acd1cc9, type: 3}
   - {fileID: 8300000, guid: d4e9ede2ec75d9b4f8aa50f8ccbc622f, type: 3}
+  _RaftChallenge: {fileID: 8300000, guid: 3aa9e54425d7f104f97f8de7657ca687, type: 3}
+  _ForestFireChallenge: {fileID: 8300000, guid: e425b3666ac04214aa0f49797f3eba10,
+    type: 3}
+  _PlaneChallenge: {fileID: 8300000, guid: 9b5a1114ab7d72248b3c9e52f4c067d2, type: 3}
   _KeepFlightHeight: {fileID: 8300000, guid: d4c8660430cf83b4c865d83ec62eda72, type: 3}

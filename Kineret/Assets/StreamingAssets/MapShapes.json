@@ -340,6 +340,7 @@
     },
     {
       "Id": "IP-Odem",
+      "ForestFireMaxDistance": 15000.0,
       "HebName": "יער אודם",
       "EngName": "Odem Forest",
       "IsClosed": true,

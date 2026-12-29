@@ -5,6 +5,7 @@
     "markerCore": 0.0215,
     "markerRing": 0.009,
     "gliderBox": 0.112,
+    "challengeMarkerBox": 0.1,
     "arrowHalfDeg": 4.4,
     "letterSize": 0.05,
     "legFlownW": 0.006666666666666667,
@@ -41,6 +42,7 @@
     "markerRing": "#080E12",
     "markerCollected": "#4AE834",
     "markerPending": "#A9BDCA",
+    "markerChallenge": "#FFB300",
     "glider": "#EAF6FD",
     "gliderOutline": "#0A1016",
     "north": "#FFEEAA"

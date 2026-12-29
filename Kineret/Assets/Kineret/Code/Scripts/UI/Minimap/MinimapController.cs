@@ -50,6 +50,7 @@ public class MinimapController : MonoBehaviour
 
     private DestinationHandler[] _destinations;
     private Image[] _destinationMarkers;
+    private Image _challengeMarker;
     private Image[] _routeLineSlots;
 
     private int _currentLeg;
@@ -113,6 +114,7 @@ public class MinimapController : MonoBehaviour
             Debug.LogWarning("There are fewer route line slots than destinations.", this);
 
         CreateDestinationMarkers();
+        CreateChallengeMarker();
         _initialized = true;
     }
 
@@ -124,6 +126,7 @@ public class MinimapController : MonoBehaviour
         UpdateBaseMap();
         UpdateNorthIndicator();
         UpdateDestinationMarkers();
+        UpdateChallengeMarker();
         UpdateRouteLines();
     }
 
@@ -228,6 +231,38 @@ public class MinimapController : MonoBehaviour
             markerRect.anchoredPosition = GetDestinationUIPosition(i);
             _destinationMarkers[i].color = i < _currentLeg ? collectedColor : pendingColor;
         }
+    }
+
+    /// <summary>One marker for the challenge the route decided on: the raft, the forest fire or the plane.</summary>
+    private void CreateChallengeMarker()
+    {
+        ChallengeHandler challenge = destinationLoader.SightingChallenge;
+        if (challenge == null)
+            return;
+
+        _challengeMarker = Instantiate(markerTemplate, markersRoot);
+        _challengeMarker.name = "ChallengeMarker";
+        _challengeMarker.raycastTarget = false;
+        _challengeMarker.preserveAspect = true;
+        _challengeMarker.color = ParseColor(_settings.colours.markerChallenge);
+        _challengeMarker.rectTransform.sizeDelta = Vector2.one * (_settings.geometryAsFractionOfDiameter.challengeMarkerBox * GetMinimapDiameter());
+
+        if (challenge.MapIcon != null)
+            _challengeMarker.sprite = challenge.MapIcon;
+    }
+
+    private void UpdateChallengeMarker()
+    {
+        if (_challengeMarker == null)
+            return;
+
+        ChallengeHandler challenge = destinationLoader.SightingChallenge;
+        Vector3 target = Vector3.zero;
+        bool show = challenge != null && challenge.TryGetSightingPosition(out target);
+
+        _challengeMarker.gameObject.SetActive(show);
+        if (show)
+            _challengeMarker.rectTransform.anchoredPosition = ClampToMinimap(WorldToMinimapPosition(target));
     }
 
     private void UpdateNorthIndicator()
@@ -371,10 +406,13 @@ public class MinimapController : MonoBehaviour
 
     private Vector2 GetDestinationUIPosition(int index)
     {
-        Vector2 position = WorldToMinimapPosition(_destinations[index].transform.position);
-        float maximumRadius = GetMinimapDiameter() * markerRadius;
+        return ClampToMinimap(WorldToMinimapPosition(_destinations[index].transform.position));
+    }
 
-        return Vector2.ClampMagnitude(position, maximumRadius);
+    /// <summary>Anything outside the map stays on its edge, pointing the way.</summary>
+    private Vector2 ClampToMinimap(Vector2 position)
+    {
+        return Vector2.ClampMagnitude(position, GetMinimapDiameter() * markerRadius);
     }
 
     private Vector2 WorldToMinimapPosition(Vector3 worldPosition)

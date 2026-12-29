@@ -8,7 +8,7 @@ using UnityEngine;
 /// <summary>
 /// starboard (right), port (wind comming from the left)
 /// </summary>
-public enum ChallengeType { Clouds, Birds, StarboardWind, PortWind, BlackBirds }
+public enum ChallengeType { Clouds, Birds, StarboardWind, PortWind, BlackBirds, Raft, ForestFire, Plane }
 [System.Serializable]
 public struct ChallengeData
 {
@@ -29,12 +29,19 @@ public class ChallengeHandler : CollectableHandler
     [SerializeField] protected BirdFlockChallengeVisual _blackBirdsVisualPrefab;
     [SerializeField] protected BirdFlockChallengeVisual _birdsVisualPrefab;
     [SerializeField] private GameObject _windVisualPrefab;
+    [SerializeField] private GameObject _raftVisualPrefab;
+    [SerializeField] private GameObject _fireVisualPrefab;
+
+    /// <summary>The challenge being played now, so two never run on top of each other.</summary>
+    private static ChallengeHandler _running;
 
     private Transform _playerTransform;
     private ChallengeData _challengeData;
     private Challenge _challenge;
     private BirdFlockChallengeVisual _birdsVisual;
     private GameObject _windVisual;
+    private GameObject _sightingTarget;
+    private AirEnvironmentObject _markedAircraft;
     private float _secondsThreshold;
 
     public void Init(ChallengeData challengeData, PopupTextData failPopupData, CollectableData collectableData, PopupTextData collectPopupData, PopupTextData notificationPopupData = new PopupTextData())
@@ -62,9 +69,27 @@ public class ChallengeHandler : CollectableHandler
 
         base.HandlePlayerMoved(playerTransform);
     }
+    protected override void HandleLegStart(int leg)
+    {
+        base.HandleLegStart(leg);
+
+        //Already in the world when the player gets there, instead of popping into view.
+        if (leg == Leg && _sightingTarget == null) { SpawnSightingTarget(); }
+    }
+
+    /// <summary>The collect button is what the player presses on seeing the target.</summary>
+    protected override void Collect()
+    {
+        if (GameManager.IsGamePaused || !(_challenge is SightingChallenge sighting)) { return; }
+
+        if (IsTargetInView()) { sighting.OnTargetSpotted(); }
+    }
+
     protected override void Notify(bool visualsOn)
     {
         if (_hasNotified) return;
+        if (_running != null || GameManager.IsGamePaused) return;
+        _running = this;
         _hasNotified = true;
         LoadPopup_EC.RaiseEvent(_notificationPopupData);
         StartCoroutine(ChallengeCoroutine(_challengeData.Duration));
@@ -173,6 +198,14 @@ public class ChallengeHandler : CollectableHandler
                 _birdsVisual = Instantiate(_blackBirdsVisualPrefab, GetFlockPosition(true), Quaternion.identity, transform);
                 _birdsVisual.OnPlayerHit += HandleBirdsHit;
                 break;
+            case ChallengeType.Raft:
+            case ChallengeType.ForestFire:
+            case ChallengeType.Plane:
+                PlaceSightingTarget();
+                visuals.SetActive(false); //The marker sits on the target and would cover it.
+                _challenge = new SightingChallenge(_playerTransform.position);
+                _isCollectable = true;
+                break;
         }
 
         AudioManager.Instance.PlayChallengeNarration(_challengeData.Challenge);
@@ -182,7 +215,7 @@ public class ChallengeHandler : CollectableHandler
         while (true)
         {
             if (duration <= timePassed) break;
-            if (_challenge.HasFailed) break;
+            if (_challenge.HasFailed || _challenge.HasSucceeded) break;
             if (!GameManager.IsGamePaused)
             {
                 timePassed += Time.deltaTime;
@@ -194,6 +227,13 @@ public class ChallengeHandler : CollectableHandler
         bool result = _challenge.WasSuccessful(_playerTransform.position);
         //Debug.LogError(@$"Challenge {_challengeData.Challenge} completed with result: {result}");
         _wasCollected = true;
+        _isCollectable = false;
+        _running = null;
+
+        if (_sightingTarget != null)
+        {
+            Destroy(_sightingTarget, SightingTargetLingerSeconds);
+        }
 
         if (volCloudVisual != null)
         {
@@ -226,6 +266,117 @@ public class ChallengeHandler : CollectableHandler
         visuals.SetActive(false);
         OnDisable();
     }
+
+    #region Sighting challenges (raft, forest fire, plane)
+
+    //The target stays behind for a while, so it does not vanish in front of the player.
+    private const float SightingTargetLingerSeconds = 30f;
+
+    private void SpawnSightingTarget()
+    {
+        GameObject prefab;
+        float scale;
+        switch (_challengeData.Challenge)
+        {
+            case ChallengeType.Raft:
+                prefab = _raftVisualPrefab;
+                scale = GameSettingsManager.GetFloat("Game Settings", "RaftScale", 200f);
+                break;
+            case ChallengeType.ForestFire:
+                prefab = _fireVisualPrefab;
+                scale = GameSettingsManager.GetFloat("Game Settings", "ForestFireScale", 150f);
+                break;
+            default:
+                return; //Planes already fly in the scene, see AirObjectsManager.
+        }
+
+        _sightingTarget = Instantiate(prefab, transform.position, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), transform);
+        _sightingTarget.transform.localScale = Vector3.one * scale;
+        PlaceSightingTarget();
+    }
+
+    /// <summary>Called again when the challenge starts, because the terrain under a fire streams in late.</summary>
+    private void PlaceSightingTarget()
+    {
+        if (_sightingTarget == null) { return; }
+
+        Vector3 position = transform.position;
+        if (_challengeData.Challenge == ChallengeType.Raft)
+        {
+            position.y = KineretLakeMap.WaterY + RaftFreeboard * _sightingTarget.transform.localScale.y;
+        }
+        else if (MapShapePath.TrySampleGround(position, out float ground))
+        {
+            position.y = ground;
+        }
+        _sightingTarget.transform.position = position;
+    }
+
+    //The raft model's origin is on its deck and it is 0.36 thick, so this leaves about half above water.
+    private const float RaftFreeboard = 0.2f;
+
+    /// <summary>
+    /// Where the minimap marks this challenge, from the start of its leg until it is over.
+    /// Planes cross the sky all the time, so one is marked only once the player is asked to find it.
+    /// </summary>
+    public bool TryGetSightingPosition(out Vector3 position)
+    {
+        position = transform.position;
+
+        if (_challengeData.Challenge != ChallengeType.Plane)
+        {
+            return _isActive && !_wasCollected && _sightingTarget != null;
+        }
+
+        if (_running != this) { return false; }
+
+        //Stays on the same plane, so the marker does not jump around while the player turns to it.
+        if (_markedAircraft == null) { _markedAircraft = FindAircraftNearestToView(); }
+        if (_markedAircraft == null) { return false; }
+
+        position = _markedAircraft.transform.position;
+        return true;
+    }
+
+    private static AirEnvironmentObject FindAircraftNearestToView()
+    {
+        Transform view = Camera.main.transform;
+        AirEnvironmentObject nearest = null;
+        float smallestAngle = float.MaxValue;
+
+        foreach (AirEnvironmentObject aircraft in AirObjectsManager.ActiveAircrafts)
+        {
+            float angle = Vector3.Angle(view.forward, aircraft.transform.position - view.position);
+            if (angle >= smallestAngle) { continue; }
+            smallestAngle = angle;
+            nearest = aircraft;
+        }
+        return nearest;
+    }
+
+    private bool IsTargetInView()
+    {
+        Camera view = Camera.main;
+
+        if (_challengeData.Challenge == ChallengeType.Plane)
+        {
+            foreach (AirEnvironmentObject aircraft in AirObjectsManager.ActiveAircrafts)
+            {
+                if (SightingView.TryGetBounds(aircraft.gameObject, out Bounds aircraftBounds) &&
+                    SightingView.IsVisible(view, aircraftBounds))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        return _sightingTarget != null &&
+               SightingView.TryGetBounds(_sightingTarget, out Bounds bounds) &&
+               SightingView.IsVisible(view, bounds);
+    }
+
+    #endregion
 
     // offset from its forward axis. Tweak this if the model still looks slightly off.
     [SerializeField] private float _windVisualYawOffset = 15f;
@@ -354,6 +505,9 @@ public abstract class Challenge
     /// <summary>True once the challenge is already lost, so it can end before its duration runs out.</summary>
     public virtual bool HasFailed => false;
 
+    /// <summary>True once the challenge is already won, so it can end before its duration runs out.</summary>
+    public virtual bool HasSucceeded => false;
+
     public Challenge(Vector3 playerStartPosition, Vector3 destinationPosition)
     {
         _playerStartPosition = playerStartPosition;
@@ -389,6 +543,19 @@ public class BirdChallenge : Challenge
     {
         return !_playerHitFlock;
     }
+}
+/// <summary>Won by pressing the button while the target is in the camera, lost when time runs out.</summary>
+public class SightingChallenge : Challenge
+{
+    private bool _spotted;
+
+    public SightingChallenge(Vector3 playerStartPosition) : base(playerStartPosition, Vector3.zero) { }
+
+    public override bool HasSucceeded => _spotted;
+
+    public void OnTargetSpotted() { _spotted = true; }
+
+    public override bool WasSuccessful(Vector3 playerEndPosition) { return _spotted; }
 }
 public class CloudChallenge : Challenge
 {

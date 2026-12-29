@@ -38,6 +38,12 @@ public class MapShapeEntry
     public float DrawDuration = 2.5f;
     public float EraseDuration = 1.5f;
 
+    /// <summary>
+    /// How close a route has to pass for the forest fire challenge to happen here.
+    /// Zero, or left out of the JSON, means this shape never burns.
+    /// </summary>
+    public float ForestFireMaxDistance = 0f;
+
     public List<GeoPoint> Points = new List<GeoPoint>();
 
     public Color GetColor()

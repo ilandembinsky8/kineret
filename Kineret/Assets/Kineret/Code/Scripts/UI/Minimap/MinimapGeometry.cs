@@ -6,6 +6,7 @@ public class MinimapGeometry
     public float markerCore;
     public float markerRing;
     public float gliderBox;
+    public float challengeMarkerBox;
 
     public float legFlownW;
     public float legCurrentW;

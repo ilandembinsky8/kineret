@@ -14,6 +14,18 @@ public class AirObjectsManager : MonoBehaviour
 
     [SerializeField] private float angleOffset = 22.5f; //angle offset for the crossing direction
 
+    private static readonly List<AirEnvironmentObject> _activeAircrafts = new List<AirEnvironmentObject>();
+
+    /// <summary>Every aircraft currently flying in the scene.</summary>
+    public static IReadOnlyList<AirEnvironmentObject> ActiveAircrafts
+    {
+        get
+        {
+            _activeAircrafts.RemoveAll(aircraft => aircraft == null);
+            return _activeAircrafts;
+        }
+    }
+
     //private variables
     private float _birdsSpawnTimer = 0f;
     private float _aircraftsSpawnTimer = 0f;
@@ -141,6 +153,7 @@ public class AirObjectsManager : MonoBehaviour
                 Vector2 movementDirection = new Vector2(crossingDirection.x, crossingDirection.z);
                 spawnedAircraft.Initialize(selectedMovementSpeed, selectedLifetime, selectedFadeDuration, movementDirection);
                 spawnedAircraft.tag = TERRAIN_TAG;
+                _activeAircrafts.Add(spawnedAircraft);
             }
         }
     }

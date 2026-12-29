@@ -97,6 +97,11 @@ MonoBehaviour:
     type: 3}
   _windVisualPrefab: {fileID: 4683849804331954680, guid: b421bd88c64d2c34c916ba4bf41dce11,
     type: 3}
+  _raftVisualPrefab: {fileID: 1535753029537761721, guid: 042bcbf0c43d96e4aad9ab8718e0276d,
+    type: 3}
+  _fireVisualPrefab: {fileID: 8829451551789304542, guid: 8206b722d11501a449d6a278cca2adfa,
+    type: 3}
+  _windVisualYawOffset: 15
 --- !u!54 &2996900005093039839
 Rigidbody:
   m_ObjectHideFlags: 0

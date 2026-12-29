@@ -33,6 +33,9 @@ public class GameDestinationLoader : MonoBehaviour
     public DestinationHandler[] GetCurrentDestinations { get { return _destinations; } }
     private DestinationHandler[] _destinations;
 
+    /// <summary>The raft, forest fire or plane challenge of this route. Null when there is none.</summary>
+    public ChallengeHandler SightingChallenge { get; private set; }
+
     private void Awake()
     {
         //if (IsTesting)
@@ -200,8 +203,6 @@ public class GameDestinationLoader : MonoBehaviour
             bonusIndices.Add(i);
         }
 
-        List<int> challengeIndices = GetChallengeIndices();
-
         int bonusIndex;
         Vector3 start, end;
 
@@ -210,6 +211,9 @@ public class GameDestinationLoader : MonoBehaviour
         {
             clearLegPercentagers[i] = GameSettingsManager.GetFloat("Route Settings", $"Leg{i + 1}ClearPercentage", 0.3f);
         }
+
+        bool hasSighting = TryPlanSighting(waypoints, clearLegPercentagers, out SightingPlan sighting);
+        List<int>[] challengesPerLeg = AssignChallengesToLegs(_destinations.Length, hasSighting ? sighting.Leg : -1);
 
         for (int i = 0; i < _destinations.Length; i++)
         {
@@ -224,102 +228,151 @@ public class GameDestinationLoader : MonoBehaviour
                     bonusIndices.Add(j);
                 }
             }
-            if (challengeIndices.Count == 0)
-            {
-                challengeIndices = GetChallengeIndices();
-            }
 
             bonusIndex = bonusIndices[UnityEngine.Random.Range(0, bonusIndices.Count)];
             bonusIndices.Remove(bonusIndex);
 
-            // Get two different challenges of different types
-            int firstChallengeIndex = challengeIndices[UnityEngine.Random.Range(0, challengeIndices.Count)];
-            challengeIndices.Remove(firstChallengeIndex);
-
-            int secondChallengeIndex = GetDifferentChallengeType(firstChallengeIndex, challengeIndices);
-            if (secondChallengeIndex != -1)
-                challengeIndices.Remove(secondChallengeIndex);
-
-            GenerateLegCollectables(start, end, bonusIndex, firstChallengeIndex, secondChallengeIndex, _destinations[i].Destination, i);
+            GenerateLegCollectables(start, end, challengesPerLeg[i], hasSighting && sighting.Leg == i ? sighting : (SightingPlan?)null, i);
         }
     }
-    private List<int> GetChallengeIndices()
+
+    /// <summary>
+    /// The route decides the sixth challenge (raft, forest fire or plane) and the leg it sits on.
+    /// In testing mode it only runs when one of those is the challenge under test.
+    /// </summary>
+    private bool TryPlanSighting(List<Vector3> waypoints, float[] clearPercentages, out SightingPlan plan)
     {
+        plan = default;
+
         if (IsTesting)
         {
-            return new List<int> { (int)_challengeToTest };
+            switch (_challengeToTest)
+            {
+                case ChallengeType.Raft:
+                    if (SightingPlanner.TryPlanRaft(waypoints, clearPercentages, out plan)) { return true; }
+                    break;
+                case ChallengeType.ForestFire:
+                    if (SightingPlanner.TryPlanFire(waypoints, clearPercentages, out plan)) { return true; }
+                    break;
+                case ChallengeType.Plane:
+                    plan = SightingPlanner.PlanPlane(waypoints, clearPercentages);
+                    return true;
+                default:
+                    return false;
+            }
+
+            Debug.LogWarning($"This route cannot hold a {_challengeToTest} challenge. Pick other destinations to test it.");
+            return false;
         }
 
+        plan = SightingPlanner.Plan(waypoints, clearPercentages);
+        if ((int)plan.Type < LocationsManager.Challenges.Length) { return true; }
+
+        Debug.LogError($"GameData.json has no challenge data for {plan.Type}.");
+        return false;
+    }
+
+    /// <summary>Indices of the regular challenges, the ones that fit on any route.</summary>
+    private List<int> GetChallengeIndices()
+    {
         List<int> challengeIndices = new List<int>(LocationsManager.Challenges.Length);
         for (int i = 0; i < LocationsManager.Challenges.Length; i++)
-            challengeIndices.Add(i);
+        {
+            if (!SightingPlanner.IsSighting((ChallengeType)i)) { challengeIndices.Add(i); }
+        }
 
         return challengeIndices;
     }
 
     /// <summary>
-    /// Finds a challenge with a different type than the reference challenge.
-    /// Prevents same-type challenges (e.g., Birds+BlackBirds, PortWind+StarboardWind) on same leg.
-    /// The challenge type is determined by the index in LocationsManager.
+    /// Shares the regular challenges between the legs, two per leg and one on the leg that already
+    /// holds the sighting challenge, never putting two of a kind on the same leg.
     /// </summary>
-    private int GetDifferentChallengeType(int referenceIndex, List<int> availableChallenges)
+    private List<int>[] AssignChallengesToLegs(int legCount, int sightingLeg)
     {
-        ChallengeType referenceType = (ChallengeType)referenceIndex;
+        const int maxAttempts = 100;
 
-        // Try to find a challenge with a different type
-        foreach (int challengeIndex in availableChallenges)
+        var perLeg = new List<int>[legCount];
+        if (IsTesting)
         {
-            switch (referenceType)
+            for (int leg = 0; leg < legCount; leg++)
             {
-                case ChallengeType.Birds:
-                    if ((ChallengeType)challengeIndex == ChallengeType.BlackBirds)
-                        continue;
-                    break;
-                case ChallengeType.BlackBirds:
-                    if ((ChallengeType)challengeIndex == ChallengeType.Birds)
-                        continue;
-                    break;
-                case ChallengeType.PortWind:
-                    if ((ChallengeType)challengeIndex == ChallengeType.StarboardWind)
-                        continue;
-                    break;
-                case ChallengeType.StarboardWind:
-                    if ((ChallengeType)challengeIndex == ChallengeType.PortWind)
-                        continue;
-                    break;
+                perLeg[leg] = new List<int>();
+                if (!SightingPlanner.IsSighting(_challengeToTest)) { perLeg[leg].Add((int)_challengeToTest); }
             }
-
-            if ((ChallengeType)challengeIndex != referenceType)
-                return challengeIndex;
+            return perLeg;
         }
 
-        // If no different type found, return -1 (will skip second challenge)
-        return -1;
+        for (int attempt = 0; attempt < maxAttempts; attempt++)
+        {
+            bool hasRepeats = false;
+            var pool = new List<int>();
+            bool poolUsedUp = false;
+
+            for (int leg = 0; leg < legCount; leg++)
+            {
+                perLeg[leg] = new List<int>();
+                int count = leg == sightingLeg ? 1 : 2;
+
+                for (int i = 0; i < count; i++)
+                {
+                    if (pool.Count == 0)
+                    {
+                        //Refill between legs only, so every challenge is used before any repeats.
+                        if (poolUsedUp && i > 0) { break; }
+                        pool = GetChallengeIndices();
+                        poolUsedUp = true;
+                    }
+
+                    int challenge = pool[UnityEngine.Random.Range(0, pool.Count)];
+                    pool.Remove(challenge);
+
+                    if (perLeg[leg].Exists(other => IsSameKind((ChallengeType)other, (ChallengeType)challenge)))
+                    {
+                        hasRepeats = true;
+                        continue;
+                    }
+                    perLeg[leg].Add(challenge);
+                }
+            }
+
+            if (!hasRepeats) { break; }
+        }
+
+        return perLeg;
     }
 
-    private void GenerateLegCollectables(Vector3 start, Vector3 end, int bonus, int challenge1, int challenge2, int destinationID, int leg)
+    /// <summary>Birds and black birds, or wind from either side, feel like the same challenge.</summary>
+    private static bool IsSameKind(ChallengeType a, ChallengeType b)
+    {
+        return a == b || (IsBirds(a) && IsBirds(b)) || (IsWind(a) && IsWind(b));
+    }
+    private static bool IsBirds(ChallengeType type) { return type == ChallengeType.Birds || type == ChallengeType.BlackBirds; }
+    private static bool IsWind(ChallengeType type) { return type == ChallengeType.StarboardWind || type == ChallengeType.PortWind; }
+
+    private void GenerateLegCollectables(Vector3 start, Vector3 end, List<int> challengeIndices, SightingPlan? sighting, int leg)
     {
         List<ChallengeHandler> challenges = new List<ChallengeHandler>();
-
-        // Create first challenge
-        ChallengeHandler challenge1Point = CreateChallenge(challenge1, leg);
-        challenges.Add(challenge1Point);
-
-        // Create second challenge if available (different type)
-        if (challenge2 != -1)
+        foreach (int challengeIndex in challengeIndices)
         {
-            ChallengeHandler challenge2Point = CreateChallenge(challenge2, leg);
-            challenges.Add(challenge2Point);
+            challenges.Add(CreateChallenge(challengeIndex, leg));
         }
 
         // Space challenges across the leg
-        PlaceCollectablesAlongPath(start, end, challenges.ToArray());
+        PlaceCollectablesAlongPath(start, end, challenges.ToArray(), sighting);
+
+        if (sighting.HasValue)
+        {
+            ChallengeHandler sightingPoint = CreateChallenge((int)sighting.Value.Type, leg, GetSightingNotificationRange(sighting.Value));
+            SightingChallenge = sightingPoint;
+            sightingPoint.transform.position = new Vector3(sighting.Value.Position.x, end.y, sighting.Value.Position.z);
+        }
     }
 
     /// <summary>
     /// Creates and initializes a challenge handler with the specified data.
     /// </summary>
-    private ChallengeHandler CreateChallenge(int challengeIndex, int leg)
+    private ChallengeHandler CreateChallenge(int challengeIndex, int leg, float notificationRange = 0f)
     {
         ChallengeHandler challengePoint = Instantiate(challengePrefab);
         challengePoint.Leg = leg;
@@ -329,8 +382,47 @@ public class GameDestinationLoader : MonoBehaviour
             Challenge = (ChallengeType)challengeIndex,
             Duration = challengeData.Duration
         };
+        if (notificationRange > 0f)
+        {
+            challengeData.CollectableData.NotificationRange = Mathf.Max(challengeData.CollectableData.NotificationRange, notificationRange);
+        }
+
         challengePoint.Init(data, challengeData.FailPopupData, challengeData.CollectableData, challengeData.CollectionPopup, challengeData.NotificationPopup);
         return challengePoint;
+    }
+
+    /// <summary>
+    /// Legs are flown at different speeds and a target can be far off the line, so the warning is
+    /// placed by time: this is how far the target is when the player is that many seconds short of it.
+    /// </summary>
+    private float GetSightingNotificationRange(SightingPlan sighting)
+    {
+        if (sighting.Type == ChallengeType.Plane) { return 0f; }
+
+        float speed = GetLegSpeed(sighting.Leg);
+        Vector3 legEnd = _destinations[sighting.Leg].transform.position;
+        legEnd.y = 0f;
+
+        //Early enough for the whole challenge to fit before the destination.
+        const float spareSeconds = 3f;
+        float secondsToLegEnd = Vector3.Distance(sighting.RoutePosition, legEnd) / speed;
+        float noticeSeconds = Mathf.Max(GameSettingsManager.GetFloat("Game Settings", "SightingNoticeSeconds", 12f),
+            LocationsManager.Challenges[(int)sighting.Type].Duration + spareSeconds - secondsToLegEnd);
+
+        Vector3 legStart = sighting.Leg == 0 ? player.transform.position : _destinations[sighting.Leg - 1].transform.position;
+        legStart.y = 0f;
+
+        Vector3 noticePosition = Vector3.MoveTowards(sighting.RoutePosition, legStart, speed * noticeSeconds);
+        return Vector3.Distance(noticePosition, sighting.Position);
+    }
+
+    /// <summary>The speed GameManager gives the player on this leg.</summary>
+    private float GetLegSpeed(int leg)
+    {
+        Vector3 from = leg == 0 ? player.transform.position : _destinations[leg - 1].transform.position;
+        Vector3 distance = _destinations[leg].transform.position - from;
+        distance.y = 0f;
+        return distance.magnitude / GameSettingsManager.GetFloat("Game Settings", "LegDuration", 15f);
     }
 
     /// <summary>
@@ -338,6 +430,7 @@ public class GameDestinationLoader : MonoBehaviour
     /// 
     /// POSITIONING LOGIC:
     /// - Leg is divided into 4 segments: [Start] [Challenge1 at 20%] [Challenge2 at 75%] [End]
+    /// - A leg with a sighting challenge puts its other challenge at whichever of the two is farther from it
     /// - For 2 challenges: positioned at 20% and 75% along the leg to prevent overlap
     /// - Formula: position = start + direction * (legDistance * percentage)
     /// 
@@ -348,7 +441,7 @@ public class GameDestinationLoader : MonoBehaviour
     /// - Calculation: position += orthogonalDirection * randomOffset
     ///   where orthogonalDirection = Cross(up, pathDirection).normalized
     /// </summary>
-    private void PlaceCollectablesAlongPath(Vector3 start, Vector3 end, ChallengeHandler[] challenges)
+    private void PlaceCollectablesAlongPath(Vector3 start, Vector3 end, ChallengeHandler[] challenges, SightingPlan? sighting)
     {
         Vector3 direction = (end - start).normalized;
         Vector3 orthogonalDirection = Vector3.Cross(Vector3.up, direction).normalized;
@@ -363,11 +456,16 @@ public class GameDestinationLoader : MonoBehaviour
         if (challenges.Length == 1)
         {
             challengePercentages[0] = 0.5f; // Middle of leg
+            if (sighting.HasValue)
+            {
+                bool isSightingLate = sighting.Value.LegFraction > (SightingPlanner.FirstSlot + SightingPlanner.SecondSlot) * 0.5f;
+                challengePercentages[0] = isSightingLate ? SightingPlanner.FirstSlot : SightingPlanner.SecondSlot;
+            }
         }
         else if (challenges.Length == 2)
         {
-            challengePercentages[0] = 0.2f; // 20% along leg
-            challengePercentages[1] = 0.75f; // 75% along leg
+            challengePercentages[0] = SightingPlanner.FirstSlot; // 20% along leg
+            challengePercentages[1] = SightingPlanner.SecondSlot; // 75% along leg
         }
 
         for (int i = 0; i < challenges.Length; i++)

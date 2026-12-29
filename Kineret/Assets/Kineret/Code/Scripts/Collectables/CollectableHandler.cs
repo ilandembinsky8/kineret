@@ -100,6 +100,9 @@ public class CollectableHandler : MonoBehaviour
         renderer.sprite = sprite;
     }
 
+    /// <summary>The icon this point is marked with in the world.</summary>
+    public Sprite MapIcon => visuals.GetComponent<SpriteRenderer>().sprite;
+
     protected virtual void HandleLegStart(int leg)
     {
         _isActive = leg == Leg;
