@@ -199,6 +199,14 @@ public class AudioManager : MonoBehaviour
     }
     public void PlayInterestPointNarration(string clipName)
     {
+        //Second line of defence. Interest point narration leaves on _NarrationSource while challenge
+        //narration leaves on _NotificationSource, so the two can physically play at once: blocking
+        //the trigger alone is not enough if anything else ever asks for a line.
+        if (!GameManager.AreInterestPointsOpen)
+        {
+            return;
+        }
+
         if (string.IsNullOrEmpty(clipName))
         {
             Debug.LogWarning("AudioManager: Interest point audio clip name is null or empty.");

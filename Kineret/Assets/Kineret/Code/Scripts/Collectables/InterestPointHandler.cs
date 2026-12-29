@@ -16,10 +16,16 @@ public class InterestPointHandler : CollectableHandler
     [SerializeField] Color32 _reserveColor = new Color32(0, 191, 165, 1);
     [SerializeField] Color32 _riverColor = new Color32(0, 159, 255, 1);
 
+    [Header("Marker Parts")]
+    [Tooltip("Parts of the marker that sit outside the billboarded badge and must be shown with it: the stem and the ground base.")]
+    [SerializeField] private System.Collections.Generic.List<GameObject> _markerParts;
+
     private bool _hasInitPlayerPositionCollected = false;
     private Vector3 _initPlayerPosition;
     private string _audioClipName;
     private string _myMapIconName;
+    private bool _isMarkerShown;
+    private bool _hasAccurateGround;
 
     public void Init(InterestPointData interestPoint, InfoCollectableData collectableData)
     {
@@ -65,7 +71,55 @@ public class InterestPointHandler : CollectableHandler
         _collectPopupData.PopupTextData.TextData.EngDescription = interestPoint.Data.CollectText.EngText;
 
         _isActive = true;
-        visuals.SetActive(false);
+        SetMarkerVisible(false);
+
+        //Best effort while the legacy full-map terrain is still active and covers the whole country.
+        TrySnapToGround();
+    }
+
+    /// <summary>
+    /// Puts the marker's base on the terrain instead of the height in GameData.json, where
+    /// WorldPosition.y is a leftover placeholder: ten of the sixteen points carry the same 950, so
+    /// the Hermon and the Kinneret shore are authored at one height. Only GeoPosition, which gives
+    /// the marker its X and Z, is real data.
+    ///
+    /// The ground is sampled at load, when the legacy full-map terrain still covers every point and
+    /// gives a coarse height, and again just before the marker is first shown, by when the streamed
+    /// tile under it has arrived and gives the accurate one. The height is frozen only once a
+    /// sample has actually succeeded on a marker that is on screen, so a visible marker never
+    /// drifts, and a point whose tile had not streamed in yet is not left stuck on the placeholder.
+    /// </summary>
+    private void TrySnapToGround()
+    {
+        if (_hasAccurateGround) { return; }
+
+        if (!MapShapePath.TrySampleGround(transform.position, out float ground)) { return; }
+
+        Vector3 position = transform.position;
+
+        //The marker is authored around its own origin: the ground base hangs 350 units below it
+        //and the badge floats 1750 above it. Lifting the origin by that much drops the base
+        //exactly onto the terrain and keeps the authored proportions.
+        position.y = ground + GameSettingsManager.GetFloat("Game Settings", "InterestPointGroundOffset", 350f);
+        transform.position = position;
+
+        _hasAccurateGround = _isMarkerShown;
+    }
+
+    /// <summary>
+    /// The stem and the ground base live outside the billboarded badge, so they are shown and
+    /// hidden alongside it rather than with it.
+    /// </summary>
+    private void SetMarkerVisible(bool isVisible)
+    {
+        visuals.SetActive(isVisible);
+
+        if (_markerParts == null) { return; }
+
+        foreach (GameObject part in _markerParts)
+        {
+            if (part != null) { part.SetActive(isVisible); }
+        }
     }
 
     protected override void Collect()
@@ -88,9 +142,15 @@ public class InterestPointHandler : CollectableHandler
 
     protected override void Notify(bool visualsOn)
     {
-        visuals.SetActive(!visualsOn);//this is marked not as it's alawys sent as false.
+        //Settles on the real terrain height before it is ever seen.
+        _isMarkerShown = true;
+        TrySnapToGround();
 
-        if (GameManager.IsPlayerCloseToAChallenge) return;
+        SetMarkerVisible(!visualsOn);//this is marked not as it's alawys sent as false.
+
+        //Narration only, the icon still appears. _hasNotified stays false while the window is shut,
+        //so the point keeps its narration for the next leg instead of being used up in silence.
+        if (!GameManager.AreInterestPointsOpen) return;
 
         base.Notify(visualsOn);
         if (!string.IsNullOrEmpty(_audioClipName))
@@ -118,6 +178,11 @@ public class InterestPointHandler : CollectableHandler
     protected override void HandlePlayerMoved(Transform playerTransform)
     {
         base.HandlePlayerMoved(playerTransform);
+
+        //A marker shown before its terrain tile arrived is still on the GameData.json placeholder.
+        //Notify is not called again once it has fired, so the retry lives here and stops the moment
+        //a sample lands.
+        if (_isMarkerShown && !_hasAccurateGround) { TrySnapToGround(); }
 
         if (!_hasInitPlayerPositionCollected)
         {

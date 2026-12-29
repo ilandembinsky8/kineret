@@ -7,7 +7,19 @@ public class GameManager : MonoBehaviour
 {
     public static bool IsGamePaused { get; set; }
     public static Transform CurrentDestination;
-    public static bool IsPlayerCloseToAChallenge = false;
+
+    /// <summary>
+    /// Whether interest point narration may be heard right now. It is open from the moment the
+    /// player starts flying a leg until that leg's first challenge begins, and stays shut through
+    /// the challenges, the arrival and the destination screen, so nothing talks over them. The next
+    /// leg opens it again.
+    ///
+    /// This replaces the old IsPlayerCloseToAChallenge proximity flag, which measured distance to a
+    /// challenge marker instead of asking whether a challenge had started: a challenge fires at its
+    /// NotificationRange, 16-24 seconds out on a typical leg, while the flag only tripped 10 seconds
+    /// out, leaving the first seconds of every challenge unguarded.
+    /// </summary>
+    public static bool AreInterestPointsOpen { get; private set; }
 
     [SerializeField] private Transform player;
     [Header("Event Channels")]
@@ -31,7 +43,7 @@ public class GameManager : MonoBehaviour
         _camera = Camera.main;
         summmaryCanvas.gameObject.SetActive(false);
         _legDuration = GameSettingsManager.GetFloat("Game Settings", "LegDuration", 15);
-        SetIsPlayerCloseToAChallenge(false);
+        CloseInterestPoints();
     }
 
     private void OnEnable()
@@ -64,7 +76,11 @@ public class GameManager : MonoBehaviour
         EventsRelay.OnLegStart.Invoke(_destinationsReachedCount);
     }
 
-    public static void SetIsPlayerCloseToAChallenge(bool isClose) { IsPlayerCloseToAChallenge = isClose; }
+    /// <summary>Called when the player starts flying a leg, see EventsRelay.OnStartScoreCountdown.</summary>
+    public static void OpenInterestPoints() { AreInterestPointsOpen = true; }
+
+    /// <summary>Called the moment a challenge actually begins, see ChallengeHandler.Notify.</summary>
+    public static void CloseInterestPoints() { AreInterestPointsOpen = false; }
     public void GoToMainMenu(bool _isLoadingDestinationSelection)
     {
         MainMenuManager.IsLoadingDestinationSelection = _isLoadingDestinationSelection;
@@ -93,7 +109,9 @@ public class GameManager : MonoBehaviour
         InfoScreenData data = LocationsManager.GetInfoScreenData(destination, isFinal);
         if (!isFinal)
         {
-            SetIsPlayerCloseToAChallenge(false);
+            //Interest points stay shut here on purpose: the destination narration is about to play
+            //over this screen. They open again in HandleStartScoreCountdown, once the player
+            //closes the screen and starts flying the next leg.
             _currentDestinationScore = Destinations[_destinationsReachedCount].MaxScore;
             ChangeMoveSpeedByLeg(Destinations[_destinationsReachedCount - 1].transform.position, Destinations[_destinationsReachedCount].transform.position);
             CurrentDestination = Destinations[_destinationsReachedCount].transform;
@@ -171,8 +189,14 @@ public class GameManager : MonoBehaviour
         summmaryCanvas.StartCoroutine(summmaryCanvas.EnterAnimation());
     }
 
+    /// <summary>
+    /// Raised when the player actually starts flying a leg: by UIManager once the opening fade is
+    /// over, and by InfoScreenHandler when the destination screen is closed. That is the one moment
+    /// interest point narration becomes audible again.
+    /// </summary>
     private void HandleStartScoreCountdown()
     {
+        OpenInterestPoints();
         _scoreCoroutine = StartCoroutine(ScoreCoroutine());
     }
 
