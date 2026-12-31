@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using UnityEngine;
 using System.IO;
 
@@ -44,6 +45,27 @@ public static class GameSettingsManager
 
     public static int GetInt(string section, string key, int fallback = 0)
         => int.TryParse(Get(section, key), out var v) ? v : fallback;
+
+    /// <summary>Reads "x, y, z". False when the key is missing or malformed.</summary>
+    public static bool TryGetVector3(string section, string key, out Vector3 value)
+    {
+        value = Vector3.zero;
+
+        string text = Get(section, key);
+        if (string.IsNullOrEmpty(text)) return false;
+
+        string[] parts = text.Split(',');
+        if (parts.Length == 3 &&
+            float.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out value.x) &&
+            float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out value.y) &&
+            float.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out value.z))
+        {
+            return true;
+        }
+
+        Debug.LogError($"config.ini: {key} should look like \"x, y, z\", got \"{text}\".");
+        return false;
+    }
 
     public static string Get(string section, string key, string fallback = "")
     {

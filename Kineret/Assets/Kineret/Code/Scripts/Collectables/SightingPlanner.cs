@@ -166,7 +166,18 @@ public static class SightingPlanner
         if (near.Count == 0) { return false; }
 
         plan = ToPlan(ChallengeType.ForestFire, PickNearSlot(near));
+        if (TryGetFixedFirePosition(out Vector3 fixedPosition)) { plan.Position = Flatten(fixedPosition); }
         return true;
+    }
+
+    /// <summary>
+    /// The exact place of the fire, from config.ini: X and Z in the world, Y counted from its
+    /// challenge object. Without it the fire is lit at the edge of the forest closest to the
+    /// route, on the ground.
+    /// </summary>
+    public static bool TryGetFixedFirePosition(out Vector3 position)
+    {
+        return GameSettingsManager.TryGetVector3("Game Settings", "ForestFirePosition", out position);
     }
 
     public static SightingPlan PlanPlane(IReadOnlyList<Vector3> waypoints, float[] clearPercentages)

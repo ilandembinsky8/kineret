@@ -69,7 +69,11 @@ public class ChallengeHandler : CollectableHandler
         base.HandleLegStart(leg);
 
         //Already in the world when the player gets there, instead of popping into view.
-        if (leg == Leg && _sightingTarget == null) { SpawnSightingTarget(); }
+        //A fire breaks out only when its challenge starts.
+        if (leg == Leg && _challengeData.Challenge != ChallengeType.ForestFire && _sightingTarget == null)
+        {
+            SpawnSightingTarget();
+        }
     }
 
     /// <summary>The collect button is what the player presses on seeing the target.</summary>
@@ -184,6 +188,11 @@ public class ChallengeHandler : CollectableHandler
             case ChallengeType.Raft:
             case ChallengeType.ForestFire:
             case ChallengeType.Plane:
+                if (_challengeData.Challenge == ChallengeType.ForestFire)
+                {
+                    SpawnSightingTarget();
+                    StartCoroutine(GrowSightingTarget(GameSettingsManager.GetFloat("Game Settings", "ForestFireGrowSeconds", 3f)));
+                }
                 PlaceSightingTarget();
                 visuals.SetActive(false); //The marker sits on the target and would cover it.
                 _challenge = new SightingChallenge(_playerTransform.position);
@@ -278,7 +287,22 @@ public class ChallengeHandler : CollectableHandler
         PlaceSightingTarget();
     }
 
-    /// <summary>Called again when the challenge starts, because the terrain under a fire streams in late.</summary>
+    /// <summary>Scales the target up from nothing to its full size.</summary>
+    private IEnumerator GrowSightingTarget(float seconds)
+    {
+        Transform target = _sightingTarget.transform;
+        Vector3 fullScale = target.localScale;
+
+        for (float timePassed = 0f; timePassed < seconds; timePassed += Time.deltaTime)
+        {
+            target.localScale = fullScale * (timePassed / seconds);
+            yield return null;
+            if (target == null) { yield break; }
+        }
+        target.localScale = fullScale;
+    }
+
+    /// <summary>A raft floats on the lake. A fire burns at the height config.ini says, otherwise on the ground.</summary>
     private void PlaceSightingTarget()
     {
         if (_sightingTarget == null) { return; }
@@ -287,6 +311,11 @@ public class ChallengeHandler : CollectableHandler
         if (_challengeData.Challenge == ChallengeType.Raft)
         {
             position.y = KineretLakeMap.WaterY + RaftFreeboard * _sightingTarget.transform.localScale.y;
+        }
+        else if (SightingPlanner.TryGetFixedFirePosition(out Vector3 firePosition))
+        {
+            //This object already stands on X and Z. Y is the fire's own Y in the Inspector, so it counts from here.
+            position.y += firePosition.y;
         }
         else if (MapShapePath.TrySampleGround(position, out float ground))
         {
@@ -308,7 +337,7 @@ public class ChallengeHandler : CollectableHandler
 
         if (_challengeData.Challenge != ChallengeType.Plane)
         {
-            return _isActive && !_wasCollected && _sightingTarget != null;
+            return _isActive && !_wasCollected;
         }
 
         if (_running != this) { return false; }
